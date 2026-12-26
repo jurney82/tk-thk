@@ -22,7 +22,7 @@
     if (loading) return loading;
     loading = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = 'bsdata.js?v=66f2146a';
+      s.src = 'bsdata.js?v=a4f3ad4a';
       s.onload = () => { DATA = window.BS_XREF; prep(); ok(DATA); };
       s.onerror = () => no(new Error('bsdata.js'));
       document.head.appendChild(s);
@@ -111,7 +111,9 @@
     const ty = ((/([A-Z]{2,6}) ?\d{3,5}/.exec(up) || [])[1]) || (up.match(/[A-Z]{3,5}/g) || [])[0] || '';
     let d = null, l = null, cc = '';
     let m = /[A-Z]{2,6} ?(\d{4,5})(?:-|$|\s)/.exec(up);           // NSK: SFT2505-5, DFFT2004-5
-    if (m) { d = +m[1].slice(0, -2); l = +m[1].slice(-2); }
+    const g = /GR ?(\d{2})(\d)F[DS]/.exec(up);                      // 구로다: GR202FDS → 리드 2.5
+    if (g) { d = +g[1]; l = +g[2] + 0.5; }
+    else if (m) { d = +m[1].slice(0, -2); l = +m[1].slice(-2); }
     else if ((m = /(\d{1,3})-(\d{1,2}(?:\.\d+)?)([A-Z]\d)?/.exec(up))) { d = +m[1]; l = +m[2]; cc = m[3] || ''; }
     else if ((m = /(\d{3,5})/.exec(up))) { d = +m[1].slice(0, -2); l = +m[1].slice(-2); }
     return { br, ty, d, l, cc };
