@@ -54,9 +54,22 @@
     }
     return '';
   }
+  var BSX = /^(SF|OF|DF|PF|FS|FD|OS|BN|BI|BL|BT|SB[NK]|SD|DI|DK|MDK|MBF|JPF|WTF|CNF|MTF|WGF|WHF|HZ|HD|GR|GG|HG\d{4}|MS[FP])[A-Z]*\d{3,}|^1?R?\d{1,3}-\d{1,2}[A-Z]\d|^(SF|OF|DF)[A-Z]{1,3}$/i;
+  window.XHINT = function (q, tab) {
+    q = String(q || '').trim(); var k = q.toUpperCase().replace(/\s/g, ''), to = '';
+    if (tab === 'lm' && (BSX.test(k) || BSC.test(nz(q)))) to = 'bs';
+    if (tab === 'bs' && (LMC.test(nz(q)) || (window.BUSH_HAS && window.BUSH_HAS(q)))) to = 'lm';
+    if (!to) return '';
+    return '<div class="note info" style="margin-bottom:8px">「' + esc(q) + '」은 <b>' + (to === 'bs' ? '볼나사' : 'LM가이드·볼부쉬') + '</b> 형번으로 보입니다.<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-hx="' + to + '" data-hv="' + esc(q) + '">' + (to === 'bs' ? '볼나사' : 'LM가이드·볼부쉬') + ' 호환 찾기에서 찾기 →</button></div></div>';
+  };
+  function suggest2(q) {
+    var h = suggest(q), k = nz(q);
+    if (/^(LM[A-Z]*|SC|SL)(\d|$)/.test(k) && k.length > 2 && window.BUSH_HAS && window.BUSH_HAS(q)) h += (h ? '<div style="height:8px"></div>' : '<h2>볼부쉬 대체품</h2>') + '<div class="chips"><button type="button" class="chip" data-hx="lm" data-hv="' + esc(q.trim()) + '">' + esc(q.trim()) + ' → 삼익정공 ↔ THK 비교</button></div>';
+    return h;
+  }
   function paint() {
     var R = $('#results'), q = $('#q'); if (!R || !q) return;
-    var old = $('#hint-panel'), h = q.value.trim().length > 1 ? suggest(q.value) : '';
+    var old = $('#hint-panel'), h = q.value.trim().length > 1 ? suggest2(q.value) : '';
     if (!h) { if (old) old.remove(); return; }
     if (old && old.dataset.q === q.value && R.firstElementChild === old) return;
     if (old) old.remove();

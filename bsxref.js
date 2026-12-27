@@ -122,7 +122,10 @@
     else if ((m = /(\d{3,5})/.exec(up))) { d = +m[1].slice(0, -2); l = +m[1].slice(-2); }
     return { br, ty, d, l, cc };
   }
-  function qout() {
+  function qout() { const r = qout0(), miss = /맞는 타사 형번이 없습니다|들어간 형번을 넣어/.test(r);
+    if (nk(st.q).length > 2 && window.USELOG) window.USELOG('호환 찾기(볼나사)', st.q.trim(), miss);
+    return (miss && window.XHINT ? window.XHINT(st.q, 'bs') : '') + r; }
+  function qout0() {
     CARDS.length = 0;
     if (!nk(st.q)) return '';
     const comp = DATA.comp || [];
