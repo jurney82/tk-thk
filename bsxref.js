@@ -191,7 +191,7 @@
       const kinds = Object.entries(r.stk || {}).map(([k, arr]) =>
         `<div class="bsx-stk"><span class="bsx-k">${esc(k)} <span class="hint">스트로크(축 길이)</span></span>${arr.map(([len, st2, code]) =>
           `<button type="button" class="chip mono bsx-code" data-bsx-copy="${esc(code)}" title="${esc(code)} — 누르면 형번 복사">${st2}<span class="hint">(${len})</span></button>`).join('')}</div>`).join('');
-      return `<div class="bsx-bnk-r"><div><b class="mono">${esc(r.m)}</b> <span class="hint">너트 외경 ${dim(r, 'D')} · 플랜지 ${dim(r, 'D1')} · PCD ${dim(r, 'PCD')}${r.X != null ? ' · 볼트 Ø' + fmt(r.X) : ''} · Ca ${fmt(r.Ca)} kN · <a href="원본쪽/${encodeURIComponent(r.src)}" target="_blank" rel="noopener">PDF</a></span></div>${kinds || '<div class="hint">재고 길이 정보 없음 — 원본 PDF 확인</div>'}</div>`;
+      return `<div class="bsx-bnk-r"><div><b class="mono">${esc(r.m)}</b> <span class="hint">너트 외경 ${dim(r, 'D')} · 플랜지 ${dim(r, 'D1')} · PCD ${dim(r, 'PCD')}${r.X != null ? ' · 볼트 Ø' + fmt(r.X) : ''} · Ca ${fmt(r.Ca)} kN · <a href="원본쪽/${encodeURIComponent(r.src)}" target="_blank" rel="noopener">PDF</a></span></div>${kinds || '<div class="hint">재고 길이 정보 없음 — 원본 PDF 확인</div>'}${r.stk && r.stk['축단 완성품'] && window.BNK_SU ? window.BNK_SU(r.m) : ''}</div>`;
     };
     let h = '<div class="bsx-bnk">';
     if (K.length) h += `<div class="bsx-bnk-h"><span class="bsx-rec">재고 추천</span> 국산 · 삼익THK BNK-K형 <span class="hint">축 끝 가공까지 된 표준품 · 납기 빠름</span></div>` + K.map(one).join('');
@@ -251,13 +251,15 @@
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     const file = new File([blob], fname(cd), { type: 'image/png' });
     if (kind === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: '볼나사 호환 비교표', text: cd.title }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.share({ files: [file], title: '볼나사 호환 비교표', text: cd.title }); LOG('공유 완료', cd); return; } catch (e) { if (e && e.name === 'AbortError') { LOG('공유 취소', cd); return; } }
     }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; LOG('이미지 저장', cd);
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     if (kind === 'share') toast('이 기기에서는 바로 공유가 안 돼서 이미지로 저장했습니다. 카톡에서 사진으로 보내 주세요.');
   }
+  function LOG(w, cd) { try { window.PDFLOG && window.PDFLOG(w, '볼나사 비교표 ' + cd.title); } catch (e) {} }
   function printCard(cd) {
+    const t0 = Date.now();
     const rows = cardRows(cd);
     const html = `<div class="bsx-pr"><h1>볼나사 호환 비교표</h1><p>${esc(cd.title)} · 태광베어링 · ${new Date().toLocaleDateString('ko-KR')}</p>
       <table><thead><tr>${COLS.map(([h]) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${r._ref ? 'ref' : ''}">${COLS.map(([h, f], i) => {
@@ -266,7 +268,7 @@
       <p class="ft">노란 칸: 기준과 다른 장착 치수 · 판정 기준: 너트 외경·PCD·볼트구멍 · 각 사 카탈로그 기준 참고 자료입니다. 최종 선정 전 태광베어링에 확인해 주세요.</p></div>`;
     let box = $('#bsx-print'); if (!box) { box = document.createElement('div'); box.id = 'bsx-print'; document.body.appendChild(box); }
     box.innerHTML = html; document.body.classList.add('bsx-printing');
-    const done = () => { document.body.classList.remove('bsx-printing'); window.removeEventListener('afterprint', done); };
+    const done = () => { LOG('인쇄 창 닫음 (' + Math.round((Date.now() - t0) / 1000) + '초)', cd); document.body.classList.remove('bsx-printing'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done); setTimeout(() => window.print(), 50);
   }
   function toast(msg) {

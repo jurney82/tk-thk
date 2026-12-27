@@ -62,9 +62,24 @@
     if (!to) return '';
     return '<div class="note info" style="margin-bottom:8px">「' + esc(q) + '」은 <b>' + (to === 'bs' ? '볼나사' : 'LM가이드·볼부쉬') + '</b> 형번으로 보입니다.<div class="chips" style="margin-top:8px"><button type="button" class="chip" data-hx="' + to + '" data-hv="' + esc(q) + '">' + (to === 'bs' ? '볼나사' : 'LM가이드·볼부쉬') + ' 호환 찾기에서 찾기 →</button></div></div>';
   };
+  /* BNK 축단 완성품에 맞는 서포트 유니트 (THK 볼나사 A15-120·121, 국산 볼나사 No.219 p.38) */
+  var SU = { '0401,0501': ['EK4 FK4', ''], '0601,0608': ['EK5 FK5', ''], '0801,0802,0810': ['EK6 FK6', 'EF6 FF6'], '1002': ['EK8 FK8', 'EF8 FF6'],
+    '1004,1010,1202,1205,1208,1210': ['EK10 BK10 FK10', 'EF10 BF10 FF10'], '1402,1404,1408,1510,1520,1530,1616': ['EK12 BK12 FK12', 'EF12 BF12 FF12'],
+    '2010,2020,2030,2040': ['EK15 FK15', 'EF15 FF15'], '2520': ['EK20 FK20', 'EF20 FF20'] };
+  window.BNK_SU = function (m) {
+    var k = /^BNK(\d{4})/.exec(nz(m)), s = null; if (!k) return '';
+    Object.keys(SU).forEach(function (x) { if (x.split(',').indexOf(k[1]) >= 0) s = SU[x]; }); if (!s) return '';
+    var c = function (t) { return t.split(' ').map(function (u) { return '<button type="button" class="chip mono" data-su="' + u + '">' + u + '</button>'; }).join(' '); };
+    return '<div class="su-line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><b style="font-size:13px">맞는 서포트 유닛</b><span class="hint">고정측</span>' + c(s[0]) + '<span class="hint">지지측</span>' + (s[1] ? c(s[1]) : '<span class="hint">없음 (고정-자유)</span>') + '<span class="hint" style="width:100%">축단 완성품 기준입니다. 미가공품·가공품은 축 끝 치수에 맞춰 고르세요.</span></div>';
+  };
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-su]'); if (!b) return; e.preventDefault();
+    $('#t-search').click(); setVal($('#q'), b.dataset.su); window.scrollTo({ top: 0 });
+  });
   function suggest2(q) {
     var h = suggest(q), k = nz(q);
     if (/^(LM[A-Z]*|SC|SL)(\d|$)/.test(k) && k.length > 2 && window.BUSH_HAS && window.BUSH_HAS(q)) h += (h ? '<div style="height:8px"></div>' : '<h2>볼부쉬 대체품</h2>') + '<div class="chips"><button type="button" class="chip" data-hx="lm" data-hv="' + esc(q.trim()) + '">' + esc(q.trim()) + ' → 삼익정공 ↔ THK 비교</button></div>';
+    var su = /^BNK\d{4}/.test(k) ? window.BNK_SU(q) : ''; if (su) h = (h || '') + su;
     return h;
   }
   function paint() {
