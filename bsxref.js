@@ -14,7 +14,9 @@
   const SER = {
     SBN: '고속형', SBK: '고속형', BIF: '예압형 너트', DIK: '예압형 너트', DK: '정밀 볼나사',
     BNFN: '더블 너트', BNF: '싱글 너트', BNT: '각형 너트', BLK: '대리드', WHF: '대리드', WGF: '대리드',
-    MDK: '미니어처', MBF: '미니어처', DIR: '회전 너트', BLR: '회전 너트', BNKI: '수입 BNK · 축단 완성품'
+    MDK: '미니어처', MBF: '미니어처', DIR: '회전 너트', BLR: '회전 너트', BNKI: '수입 BNK · 축단 완성품',
+    SDA: 'DIN 규격 너트', SDAN: 'DIN 규격 · 예압', HBN: '고하중용', SBKN: '고속형 · 예압', SBKH: '고하중 고속형', DKN: '예압형 너트', BLW: '대리드 · 예압',
+    BTK: '전조 볼나사', JPF: '전조 · 예압형', MTF: '전조 · 미니어처', WTF: '전조 · 대리드', CNF: '전조 · 대리드'
   };
 
   function load() {
@@ -22,7 +24,7 @@
     if (loading) return loading;
     loading = new Promise((ok, no) => {
       const s = document.createElement('script');
-      s.src = 'bsdata.js?v=a4f3ad4a';
+      s.src = 'bsdata.js?v=1b29d711';
       s.onload = () => { DATA = window.BS_XREF; prep(); ok(DATA); };
       s.onerror = () => no(new Error('bsdata.js'));
       document.head.appendChild(s);
@@ -57,6 +59,7 @@
         s += dv * W[k];
         if (!same(k, r[k], +t[k])) diff.push(k);
       });
+      if (t.gr && ROLL.has(r.s)) s += 25;   // 연삭 볼나사를 찾는데 전조 너트가 먼저 나오지 않게
       return { r, s, n, diff, miss };
     };
     return pool.map(sc).sort((a, b) => a.s - b.s || (b.r.Ca || 0) - (a.r.Ca || 0)).slice(0, lim);
@@ -72,6 +75,7 @@
     if (!minor.length || (minor.length === 1 && minor[0] === 'D1' && d1 <= 1)) return '<span class="xg a">장착 치수 동일</span>';
     return '<span class="xg a" style="opacity:.8">볼트 위치 동일</span>';
   }
+  const ROLL = new Set(['BTK', 'JPF', 'MTF', 'WTF', 'CNF']);
   const pct = (a, b) => (a && b ? Math.round((a / b - 1) * 100) : null);
 
   /* ── 화면 ── */
@@ -135,11 +139,13 @@
     if (!hits.length) return `<div class="note">「${esc(st.q)}」에 맞는 타사 형번이 없습니다. HIWIN · PMI · NSK · 구로다 · 두기텍(TBI) 볼나사를 다룹니다. 형식 기호 없이 축경·리드만 넣어 보거나, 아래 <b>치수로 찾기</b>를 쓰세요.</div>`;
     const more = hits.length > 6 ? `<div class="hint" style="margin:6px 0 10px">맞는 타사 형번 ${hits.length}개 중 6개만 보여 줍니다. 형식 기호(FSI·FSV·DFFT 등)까지 넣으면 좁혀집니다.</div>` : '';
     return more + hits.slice(0, 6).map(c => {
-      const t = { d: c.d, Ph: c.Ph, D: c.D, D1: c.D1, PCD: c.PCD, L1: c.L1, X: c.X };
-      const info = [c.circ ? '권수 ' + c.circ : '', c.rolled ? '전조' : '', '카탈로그 ' + c.pg + '쪽'].filter(Boolean).join(' · ');
+      const t = { d: c.d, Ph: c.Ph, D: c.D, D1: c.D1, PCD: c.PCD, L1: c.L1, X: c.X, gr: !c.rolled };
+      const go = typeof window.CATGO === 'function';
+      const info = [c.circ ? '권수 ' + c.circ : '', c.rolled ? '전조' : '', go ? '' : '카탈로그 ' + c.pg + '쪽'].filter(Boolean).join(' · ');
+      const cat = go ? `<button type="button" class="catgo" data-cat-br="${esc(c.br)}" data-cat-m="${esc(c.m)}">${esc(c.br)} 카탈로그 ${c.pg}쪽 보기</button>` : '';
       const ms = match(t, 6);
       const id = CARDS.push({ title: `${c.br} ${c.m} → THK`, t, c, ms }) - 1;
-      return `<div class="ans" style="margin-bottom:10px"><div class="ans-h"><strong>${esc(c.br)} ${esc(c.m)}</strong><span>축경 ${fmt(c.d)} · 리드 ${fmt(c.Ph)} · ${esc(info)}</span></div>${bnkBox(t)}${table(ms, t, c)}${expBar(id)}</div>`;
+      return `<div class="ans" style="margin-bottom:10px"><div class="ans-h"><strong>${esc(c.br)} ${esc(c.m)}</strong><span>축경 ${fmt(c.d)} · 리드 ${fmt(c.Ph)} · ${esc(info)}</span>${cat}</div>${bnkBox(t)}${table(ms, t, c)}${expBar(id)}</div>`;
     }).join('');
   }
   function out() {
@@ -151,7 +157,7 @@
     return `<div class="ans"><div class="ans-h"><strong>THK 후보 ${ms.length}개</strong><span>축경 ${st.d} · 리드 ${st.ph}</span></div>${bnkBox(t)}${table(ms, t, null)}${expBar(id)}</div>`;
   }
   function table(ms, t, c) {
-    if (!ms.length) return '<div class="note" style="margin:10px">축경·리드가 같은 THK 너트가 없습니다.</div>';
+    if (!ms.length) return '<div class="note" style="margin:10px">THK 카탈로그 치수표에 축경·리드가 같은 너트가 없습니다.</div>';
     const cell = (r, k) => {
       const want = t[k];
       const bad = want != null && want !== '' && r[k] != null && Math.abs(r[k] - want) > (k === 'L1' ? 5 : 0.01);
